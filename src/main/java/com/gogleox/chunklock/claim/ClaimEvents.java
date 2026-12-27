@@ -338,9 +338,9 @@ public final class ClaimEvents {
     private static void sendCooldownMessage(ServerPlayer player, Component message) {
         long currentTick = player.serverLevel().getGameTime();
         long cooldownTicks = ChunkLockConfig.DENIAL_MESSAGE_COOLDOWN_TICKS.get();
-        long lastMessageTick = LAST_DENIAL_MESSAGE_TICKS.getOrDefault(player.getUUID(), Long.MIN_VALUE);
+        Long lastMessageTick = LAST_DENIAL_MESSAGE_TICKS.get(player.getUUID());
 
-        if (cooldownTicks > 0 && currentTick - lastMessageTick < cooldownTicks) {
+        if (lastMessageTick != null && cooldownTicks > 0 && currentTick - lastMessageTick < cooldownTicks) {
             return;
         }
 
