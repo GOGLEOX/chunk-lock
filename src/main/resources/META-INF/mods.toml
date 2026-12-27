@@ -29,6 +29,7 @@ Chunk Lock adds lightweight chunk claiming, trusted-player access, and practical
 [[dependencies.${mod_id}]]
     modId="journeymap"
     mandatory=false
-    versionRange="[5.10.3,)"
+    # JourneyMap 6 puts the Minecraft version first, for example 1.20.1-6.0.9
+    versionRange="[1.20.1-6.0.0,1.20.2),[5.10.3,)"
     ordering="AFTER"
     side="CLIENT"

@@ -38,6 +38,7 @@ Keep playing.
 - Minecraft `1.20.1`
 - Forge `47.4.20+`
 - Java `17`
+- JourneyMap `5.10.3+` or `6` (optional)
 
 ---
 

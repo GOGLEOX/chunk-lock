@@ -43,16 +43,32 @@ minecraft {
 
 repositories {
     maven {
-        url = 'https://cursemaven.com'
+        url = 'https://api.modrinth.com/maven'
         content {
-            includeGroup 'curse.maven'
+            includeGroup 'maven.modrinth'
         }
     }
 }
 
+// JourneyMap 6 ships its plugin API as a jar inside the mod jar
+tasks.register('extractJourneyMap6Api', Copy) {
+    from({ zipTree(configurations.journeymap6.singleFile) }) {
+        include 'META-INF/jarjar/journeymap-api-forge-*.jar'
+        eachFile { path = name }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('journeymap6-api')
+}
+
+configurations {
+    journeymap6
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    compileOnly 'curse.maven:journeymap-32274:5789363'
+    compileOnly 'maven.modrinth:journeymap:1.20.1-5.10.3-forge'
+    journeymap6 'maven.modrinth:journeymap:1.20.1-6.0.9+forge'
+    compileOnly fileTree(dir: layout.buildDirectory.dir('journeymap6-api'), include: '*.jar', builtBy: ['extractJourneyMap6Api'])
 }
 
 sourceSets {

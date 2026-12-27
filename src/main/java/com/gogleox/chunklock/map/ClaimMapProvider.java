@@ -8,11 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.ModList;
 
 public final class ClaimMapProvider {
+    private static Runnable mapOverlayRefresher = () -> {
+    };
     private static List<ClaimMapEntry> clientClaims = List.of();
     private static Map<ClaimChunkKey, ClaimMapEntry> clientClaimsByChunk = Map.of();
 
@@ -46,29 +45,18 @@ public final class ClaimMapProvider {
 
         clientClaims = copiedClaims;
         clientClaimsByChunk = Map.copyOf(claimsByChunk);
-        refreshJourneyMap();
+        mapOverlayRefresher.run();
     }
 
     public static void clearClientClaims() {
         clientClaims = List.of();
         clientClaimsByChunk = Map.of();
-        refreshJourneyMap();
+        mapOverlayRefresher.run();
     }
 
-    private static void refreshJourneyMap() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> ClaimMapProvider::refreshJourneyMapClient);
-    }
-
-    private static void refreshJourneyMapClient() {
-        if (ModList.get().isLoaded("journeymap")) {
-            try {
-                Class.forName("com.gogleox.chunklock.compat.journeymap.JourneyMapCompat")
-                        .getMethod("refreshOverlays")
-                        .invoke(null);
-            } catch (ReflectiveOperationException ignored) {
-                // JourneyMap classes are optional and client-only.
-            }
-        }
+    /** Set by whichever map plugin is loaded, so this class never touches optional map mod classes. */
+    public static void setMapOverlayRefresher(Runnable refresher) {
+        mapOverlayRefresher = refresher;
     }
 
     private ClaimMapProvider() {
