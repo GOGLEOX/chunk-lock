@@ -93,7 +93,8 @@ public final class JourneyMapCompat implements IClientPlugin {
                 displayId(region, displayIndex),
                 ResourceKey.create(Registries.DIMENSION, region.dimension()),
                 properties,
-                new MapPolygon(region.outline())
+                new MapPolygon(region.outline()),
+                region.holes().stream().map(MapPolygon::new).toList()
         );
         overlay.setOverlayGroupName(ClaimRegions.OVERLAY_GROUP);
         overlay.setTitle(ownerText);

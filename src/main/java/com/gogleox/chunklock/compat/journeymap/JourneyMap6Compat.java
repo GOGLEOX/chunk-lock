@@ -90,7 +90,8 @@ public final class JourneyMap6Compat implements IClientPlugin {
                 ChunkLockMod.MOD_ID,
                 ResourceKey.create(Registries.DIMENSION, region.dimension()),
                 properties,
-                new MapPolygon(region.outline())
+                new MapPolygon(region.outline()),
+                region.holes().stream().map(MapPolygon::new).toList()
         );
         overlay.setOverlayGroupName(ClaimRegions.OVERLAY_GROUP);
         overlay.setTitle(ownerText);

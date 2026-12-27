@@ -122,3 +122,11 @@ tasks.register('validateClaimStorage', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.gogleox.chunklock.claim.ClaimSavedDataRoundTripTest'
 }
+
+tasks.register('validateClaimOutlines', JavaExec) {
+    group = 'verification'
+    description = 'Validates the claim outlines drawn on the map.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.gogleox.chunklock.compat.journeymap.ClaimRegionsTest'
+}

@@ -11,7 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -49,15 +48,15 @@ final class ClaimRegions {
 
             while (!remaining.isEmpty()) {
                 Cell start = remaining.iterator().next();
-                Set<Cell> component = collectConnectedCells(start, remaining);
-                Optional<List<BlockPos>> outline = buildOutline(component);
-                outline.ifPresent(points -> regions.add(new ClaimRegion(
+                List<List<BlockPos>> loops = buildLoops(collectConnectedCells(start, remaining));
+                regions.add(new ClaimRegion(
                         entry.getKey().dimension(),
                         entry.getKey().ownerId(),
                         entry.getKey().ownerName(),
                         entry.getKey().ownedByCurrentPlayer(),
-                        points
-                )));
+                        loops.get(0),
+                        List.copyOf(loops.subList(1, loops.size()))
+                ));
             }
         }
 
@@ -89,7 +88,8 @@ final class ClaimRegions {
         return component;
     }
 
-    private static Optional<List<BlockPos>> buildOutline(Set<Cell> cells) {
+    /** Traces every edge loop of the connected cells: the outer outline first, then any gaps inside it. */
+    static List<List<BlockPos>> buildLoops(Set<Cell> cells) {
         Map<Corner, List<Corner>> edges = new HashMap<>();
 
         for (Cell cell : cells) {
@@ -110,63 +110,52 @@ final class ClaimRegions {
             }
         }
 
-        Corner start = edges.keySet().stream()
-                .min(Comparator.comparingInt(Corner::z).thenComparingInt(Corner::x))
-                .orElse(null);
+        List<List<BlockPos>> loops = new ArrayList<>();
 
-        if (start == null) {
-            return Optional.empty();
+        while (!edges.isEmpty()) {
+            // The top-left corner left over always belongs to the outer outline first
+            Corner start = edges.keySet().stream()
+                    .min(Comparator.comparingInt(Corner::z).thenComparingInt(Corner::x))
+                    .orElseThrow();
+            List<BlockPos> points = new ArrayList<>();
+            Corner previous = null;
+            Corner current = start;
+
+            do {
+                points.add(current.toBlockPos());
+                Corner next = takeNextCorner(edges, previous, current);
+                previous = current;
+                current = next;
+            } while (!current.equals(start));
+
+            loops.add(simplifyCollinear(points));
         }
 
-        List<BlockPos> points = new ArrayList<>();
-        Corner current = start;
-        Corner previous = null;
-        int guard = edges.values().stream().mapToInt(List::size).sum() + 2;
-
-        while (guard-- > 0) {
-            points.add(current.toBlockPos());
-            List<Corner> nextCorners = edges.getOrDefault(current, List.of());
-            Corner next = chooseNextCorner(nextCorners, previous);
-
-            if (next == null) {
-                return Optional.empty();
-            }
-
-            previous = current;
-            current = next;
-
-            if (current.equals(start)) {
-                break;
-            }
-        }
-
-        if (!current.equals(start) || points.size() < 4) {
-            return Optional.empty();
-        }
-
-        return Optional.of(simplifyCollinear(points));
+        return loops;
     }
 
     private static void addEdge(Map<Corner, List<Corner>> edges, Corner from, Corner to) {
         edges.computeIfAbsent(from, ignored -> new ArrayList<>()).add(to);
     }
 
-    private static Corner chooseNextCorner(List<Corner> corners, Corner previous) {
+    private static Corner takeNextCorner(Map<Corner, List<Corner>> edges, Corner previous, Corner current) {
+        List<Corner> corners = edges.get(current);
+        Corner next = corners.get(0);
+
+        // Two chunks that only touch at this corner: turn left, so a gap inside stays separate from the outline
+        if (corners.size() > 1 && previous != null) {
+            int leftX = current.x() + (current.z() - previous.z());
+            int leftZ = current.z() - (current.x() - previous.x());
+            Corner left = new Corner(leftX, leftZ);
+            next = corners.contains(left) ? left : next;
+        }
+
+        corners.remove(next);
         if (corners.isEmpty()) {
-            return null;
+            edges.remove(current);
         }
 
-        if (corners.size() == 1) {
-            return corners.get(0);
-        }
-
-        for (Corner corner : corners) {
-            if (!corner.equals(previous)) {
-                return corner;
-            }
-        }
-
-        return corners.get(0);
+        return next;
     }
 
     private static List<BlockPos> simplifyCollinear(List<BlockPos> points) {
@@ -196,10 +185,10 @@ final class ClaimRegions {
         }
     }
 
-    record ClaimRegion(ResourceLocation dimension, UUID ownerId, String ownerName, boolean ownedByCurrentPlayer, List<BlockPos> outline) {
+    record ClaimRegion(ResourceLocation dimension, UUID ownerId, String ownerName, boolean ownedByCurrentPlayer, List<BlockPos> outline, List<List<BlockPos>> holes) {
     }
 
-    private record Cell(int x, int z) {
+    record Cell(int x, int z) {
         private List<Cell> neighbors() {
             return List.of(
                     new Cell(x + 1, z),
