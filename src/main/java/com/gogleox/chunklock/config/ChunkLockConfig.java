@@ -40,6 +40,7 @@ public final class ChunkLockConfig {
     public static final ForgeConfigSpec.IntValue CLAIM_SHOW_MAX_CHUNKS;
     public static final ForgeConfigSpec.IntValue DENIAL_MESSAGE_COOLDOWN_TICKS;
     public static final ForgeConfigSpec.BooleanValue ENABLE_JOURNEYMAP_OVERLAY;
+    public static final ForgeConfigSpec.IntValue CLAIM_MAP_RADIUS;
     public static final ForgeConfigSpec.BooleanValue SHOW_OTHER_PLAYER_CLAIMS;
     public static final ForgeConfigSpec.BooleanValue SHOW_CLAIM_OWNER_NAMES;
 
@@ -155,6 +156,10 @@ public final class ChunkLockConfig {
         ENABLE_JOURNEYMAP_OVERLAY = builder
                 .comment("If true, ChunkLock displays claim overlays in JourneyMap when JourneyMap is installed.")
                 .define("enable_journeymap_overlay", true);
+
+        CLAIM_MAP_RADIUS = builder
+                .comment("How far from a player, in chunks, the server sends claims for the map. Lower it to keep distant bases private.")
+                .defineInRange("claim_map_radius", 8, 1, 32);
 
         SHOW_OTHER_PLAYER_CLAIMS = builder
                 .comment("If true, JourneyMap overlays include claims owned by other players.")

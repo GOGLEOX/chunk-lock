@@ -3,6 +3,7 @@ package com.gogleox.chunklock.network;
 import com.gogleox.chunklock.ChunkLockMod;
 import com.gogleox.chunklock.claim.ClaimData;
 import com.gogleox.chunklock.claim.ClaimManager;
+import com.gogleox.chunklock.config.ChunkLockConfig;
 import com.gogleox.chunklock.map.ClaimMapEntry;
 import com.gogleox.chunklock.show.ClaimBoundaryBuilder;
 import com.gogleox.chunklock.show.ClaimBoundaryState;
@@ -19,7 +20,6 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ChunkLockNetwork {
     private static final String PROTOCOL_VERSION = "1";
-    private static final int CLAIM_SYNC_RADIUS = 1;
     private static final ClaimManager CLAIM_MANAGER = new ClaimManager();
 
     private static int packetId;
@@ -57,7 +57,8 @@ public final class ChunkLockNetwork {
             return;
         }
 
-        List<ClaimMapEntry> entries = CLAIM_MANAGER.getClaimsInRange(player.serverLevel(), player.chunkPosition(), CLAIM_SYNC_RADIUS).stream()
+        int radius = ChunkLockConfig.CLAIM_MAP_RADIUS.get();
+        List<ClaimMapEntry> entries = CLAIM_MANAGER.getClaimsInRange(player.serverLevel(), player.chunkPosition(), radius).stream()
                 .map(claim -> toMapEntry(claim, player))
                 .toList();
 
@@ -79,14 +80,15 @@ public final class ChunkLockNetwork {
             return;
         }
 
+        int radius = ChunkLockConfig.CLAIM_MAP_RADIUS.get();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!player.serverLevel().dimension().location().equals(dimension)) {
                 continue;
             }
 
             ChunkPos playerChunk = player.chunkPosition();
-            if (Math.abs(playerChunk.x - chunkPos.x) <= CLAIM_SYNC_RADIUS
-                    && Math.abs(playerChunk.z - chunkPos.z) <= CLAIM_SYNC_RADIUS) {
+            if (Math.abs(playerChunk.x - chunkPos.x) <= radius
+                    && Math.abs(playerChunk.z - chunkPos.z) <= radius) {
                 syncTo(player);
             }
         }
