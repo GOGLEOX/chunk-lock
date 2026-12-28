@@ -21,6 +21,7 @@ body:
         - Config options
         - HUD or visual feedback
         - Commands
+        - Compatibility
         - Documentation
         - Server management
         - Other
