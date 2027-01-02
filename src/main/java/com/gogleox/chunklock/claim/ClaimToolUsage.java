@@ -158,7 +158,7 @@ public final class ClaimToolUsage {
         }
 
         int remainingUses = getDisplayedRemainingUses(stack);
-        if (remainingUses < 0 || remainingUses > ChunkLockConfig.CLAIM_TOOL_LOW_USES_THRESHOLD.get()) {
+        if (remainingUses < 0 || remainingUses > getLowUsesThreshold()) {
             return;
         }
 
@@ -166,6 +166,11 @@ public final class ClaimToolUsage {
                 Component.translatable("message.chunklock.claim_tool_low_uses", remainingUses, getMaxUses()),
                 true
         );
+    }
+
+    private static int getLowUsesThreshold() {
+        int threshold = ChunkLockConfig.CLAIM_TOOL_LOW_USES_THRESHOLD.get();
+        return threshold < getMaxUses() ? threshold : getMaxUses() / 2;
     }
 
     private static boolean requiresSingleTrackedItem(ItemStack stack) {

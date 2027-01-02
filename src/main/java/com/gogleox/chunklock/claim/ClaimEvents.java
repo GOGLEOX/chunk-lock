@@ -23,6 +23,7 @@ import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.Explosion;
@@ -97,14 +98,12 @@ public final class ClaimEvents {
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND) {
-            return;
-        }
-
         Player player = event.getEntity();
         ItemStack mainHandItem = player.getMainHandItem();
+        ItemStack usedItem = event.getItemStack();
+        boolean mainHand = event.getHand() == InteractionHand.MAIN_HAND;
 
-        if (player.isShiftKeyDown() && isClaimItem(mainHandItem)) {
+        if (mainHand && player.isShiftKeyDown() && isClaimItem(mainHandItem)) {
             cancelClaimItemUse(event);
 
             if (player instanceof ServerPlayer serverPlayer && event.getLevel() instanceof ServerLevel serverLevel) {
@@ -119,7 +118,8 @@ public final class ClaimEvents {
             return;
         }
 
-        if (ChunkLockConfig.ENABLE_BUCKET_PROTECTION.get() && mainHandItem.getItem() instanceof BucketItem) {
+        if (ChunkLockConfig.ENABLE_BUCKET_PROTECTION.get() && usedItem.getItem() instanceof BucketItem
+                || ClaimProtection.placesDecoration(usedItem)) {
             BlockPos adjacentPos = event.getFace() == null ? event.getPos() : event.getPos().relative(event.getFace());
             if (isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(event.getPos()))
                     || isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(adjacentPos))) {
@@ -136,8 +136,17 @@ public final class ClaimEvents {
             }
         }
 
+        if (ClaimProtection.isUseDenied(serverPlayer, serverLevel, event.getPos())) {
+            denyRightClick(event, serverPlayer);
+            return;
+        }
+
+        if (!mainHand) {
+            return;
+        }
+
         if (serverPlayer.isShiftKeyDown() && !isClaimItem(mainHandItem)) {
-            serverPlayer.sendSystemMessage(message("message.chunklock.help", ChatFormatting.GRAY));
+            serverPlayer.sendSystemMessage(message("message.chunklock.help", ChatFormatting.GRAY, ChunkLockConfig.resolveClaimItemQuiet().getDescription()));
         }
 
         ChunkLockInspect.reportChunk(serverPlayer, serverLevel, new ChunkPos(event.getPos()), true);
@@ -216,7 +225,11 @@ public final class ClaimEvents {
 
         BlockPos targetPos = blockHitResult.getBlockPos();
 
-        if (isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(targetPos))) {
+        // A full bucket clicked on a block outside the claim can still pour into it
+        boolean poursIntoClaim = !event.getEmptyBucket().is(Items.BUCKET)
+                && isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(targetPos.relative(blockHitResult.getDirection())));
+
+        if (poursIntoClaim || isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(targetPos))) {
             event.setCanceled(true);
             sendDenialMessage(serverPlayer);
         }
@@ -234,6 +247,7 @@ public final class ClaimEvents {
         }
 
         event.getAffectedBlocks().removeIf(pos -> CLAIM_MANAGER.isClaimed(serverLevel, new ChunkPos(pos)));
+        event.getAffectedEntities().removeIf(entity -> ClaimProtection.isShieldedFromExplosions(serverLevel, entity));
     }
 
     private static void handleClaimToolUse(PlayerInteractEvent.RightClickBlock event, ServerPlayer serverPlayer, ServerLevel serverLevel) {
@@ -277,7 +291,7 @@ public final class ClaimEvents {
         ClaimToolUsage.consumeUse(serverPlayer, toolStack, event.getHand());
     }
 
-    private static boolean isProtectedFrom(ServerPlayer player, ServerLevel level, ChunkPos pos) {
+    static boolean isProtectedFrom(ServerPlayer player, ServerLevel level, ChunkPos pos) {
         ClaimData claim = CLAIM_MANAGER.getClaim(level, pos);
 
         if (claim == null || CLAIM_MANAGER.canAccess(player, level, pos)) {
@@ -331,7 +345,7 @@ public final class ClaimEvents {
         }
     }
 
-    private static void sendDenialMessage(ServerPlayer player) {
+    static void sendDenialMessage(ServerPlayer player) {
         sendCooldownMessage(player, message("message.chunklock.protection_denied", ChatFormatting.RED));
     }
 

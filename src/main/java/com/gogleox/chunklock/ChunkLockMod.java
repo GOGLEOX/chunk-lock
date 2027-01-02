@@ -1,6 +1,7 @@
 package com.gogleox.chunklock;
 
 import com.gogleox.chunklock.claim.ClaimEvents;
+import com.gogleox.chunklock.claim.ClaimProtection;
 import com.gogleox.chunklock.command.ChunkLockCommands;
 import com.gogleox.chunklock.config.ChunkLockConfig;
 import com.gogleox.chunklock.config.ChunkLockClientConfig;
@@ -28,6 +29,7 @@ public final class ChunkLockMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ChunkLockConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ChunkLockClientConfig.SPEC);
         MinecraftForge.EVENT_BUS.register(ClaimEvents.class);
+        MinecraftForge.EVENT_BUS.register(ClaimProtection.class);
         MinecraftForge.EVENT_BUS.register(ChunkLockCommands.class);
 
         LOGGER.info("ChunkLock foundation initialized");

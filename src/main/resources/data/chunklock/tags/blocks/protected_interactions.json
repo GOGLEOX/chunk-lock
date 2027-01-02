@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:all_signs",
+    "#minecraft:beehives",
+    "#minecraft:campfires",
+    "#minecraft:candle_cakes",
+    "#minecraft:candles",
+    "#minecraft:cauldrons",
+    "#minecraft:crops",
+    "#minecraft:flower_pots",
+    "#minecraft:cave_vines",
+    "minecraft:beacon",
+    "minecraft:cake",
+    "minecraft:comparator",
+    "minecraft:composter",
+    "minecraft:daylight_detector",
+    "minecraft:dragon_egg",
+    "minecraft:nether_wart",
+    "minecraft:note_block",
+    "minecraft:redstone_wire",
+    "minecraft:repeater",
+    "minecraft:respawn_anchor",
+    "minecraft:sweet_berry_bush"
+  ]
+}

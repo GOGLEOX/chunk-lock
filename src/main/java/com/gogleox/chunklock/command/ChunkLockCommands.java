@@ -45,10 +45,14 @@ public final class ChunkLockCommands {
                         .executes(context -> showCurrentChunkBoundary(context.getSource())))
                 .then(literal("trust")
                         .then(playerNameArgument()
-                                .executes(context -> trustPlayer(context.getSource(), playerName(context)))))
+                                .executes(context -> trustPlayer(context.getSource(), playerName(context)))
+                                .then(literal("all")
+                                        .executes(context -> updateTrustInAllClaims(context.getSource(), playerName(context), true)))))
                 .then(literal("untrust")
                         .then(playerNameArgument()
-                                .executes(context -> untrustPlayer(context.getSource(), playerName(context)))))
+                                .executes(context -> untrustPlayer(context.getSource(), playerName(context)))
+                                .then(literal("all")
+                                        .executes(context -> updateTrustInAllClaims(context.getSource(), playerName(context), false)))))
                 .then(literal("trusted")
                         .executes(context -> listTrustedPlayers(context.getSource())))
                 .then(literal("list")
@@ -164,6 +168,32 @@ public final class ChunkLockCommands {
 
     private static int untrustPlayer(CommandSourceStack source, String targetName) throws CommandSyntaxException {
         return updateCurrentClaimAccess(source, targetName, true, false);
+    }
+
+    private static int updateTrustInAllClaims(CommandSourceStack source, String targetName, boolean trusted) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerPlayer target = findOnlinePlayer(source, targetName);
+
+        if (target == null) {
+            source.sendFailure(message("command.chunklock.player_not_found", targetName));
+            return 0;
+        }
+
+        if (target.getUUID().equals(player.getUUID())) {
+            source.sendFailure(message("command.chunklock.access.owner"));
+            return 0;
+        }
+
+        String name = target.getGameProfile().getName();
+        int updated = CLAIM_MANAGER.updateTrustInAllClaims(player.getUUID(), target.getUUID(), name, trusted);
+
+        if (updated == 0) {
+            source.sendFailure(message("command.chunklock.trust.no_claims"));
+            return 0;
+        }
+
+        source.sendSuccess(() -> message(trusted ? "command.chunklock.trust.added_all" : "command.chunklock.trust.removed_all", name, updated), false);
+        return updated;
     }
 
     private static int listTrustedPlayers(CommandSourceStack source) throws CommandSyntaxException {

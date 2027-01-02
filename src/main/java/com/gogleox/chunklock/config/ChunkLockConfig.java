@@ -1,6 +1,7 @@
 package com.gogleox.chunklock.config;
 
 import com.gogleox.chunklock.ChunkLockMod;
+import com.gogleox.chunklock.item.ChunkLockItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,11 @@ public final class ChunkLockConfig {
     public static final ForgeConfigSpec.BooleanValue ENABLE_BLOCK_PLACE_PROTECTION;
     public static final ForgeConfigSpec.BooleanValue ENABLE_CONTAINER_PROTECTION;
     public static final ForgeConfigSpec.BooleanValue ENABLE_BUCKET_PROTECTION;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_ANIMAL_PROTECTION;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_DECORATION_PROTECTION;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_CROP_TRAMPLE_PROTECTION;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_BLOCK_USE_PROTECTION;
+    public static final ForgeConfigSpec.BooleanValue PROTECT_DOORS_AND_SWITCHES;
     public static final ForgeConfigSpec.BooleanValue PROTECT_AGAINST_TNT;
     public static final ForgeConfigSpec.BooleanValue PROTECT_AGAINST_CREEPERS;
     public static final ForgeConfigSpec.BooleanValue PROTECT_AGAINST_WITHER;
@@ -54,7 +60,7 @@ public final class ChunkLockConfig {
                 .defineInRange("max_claims_per_player", 25, 0, 1_000_000);
 
         CLAIM_ITEM = builder
-                .comment("Item used for sneak-right-click chunk claiming. Invalid IDs fall back to minecraft:map.")
+                .comment("Item used for sneak-right-click chunk claiming. Invalid IDs fall back to minecraft:map. The Claim Stake also works while this is minecraft:map.")
                 .define("claim_item", "minecraft:map");
 
         CLAIM_TOOL_USES_ENABLED = builder
@@ -78,8 +84,8 @@ public final class ChunkLockConfig {
                 .define("claim_tool_low_uses_warning_enabled", true);
 
         CLAIM_TOOL_LOW_USES_THRESHOLD = builder
-                .comment("Remaining-use threshold at or below which ChunkLock shows a low-uses warning.")
-                .defineInRange("claim_tool_low_uses_threshold", 8, 0, 10_000);
+                .comment("Remaining-use threshold at or below which ChunkLock shows a low-uses warning. If it is not below claim_tool_max_uses, half of the maximum is used.")
+                .defineInRange("claim_tool_low_uses_threshold", 2, 0, 10_000);
 
         CLAIM_TOOL_REPAIR_ENABLED = builder
                 .comment("If true, configured repair items can restore ChunkLock claim-tool uses.")
@@ -94,7 +100,7 @@ public final class ChunkLockConfig {
                 .defineInRange("claim_tool_repair_uses_per_item", 8, 1, 10_000);
 
         ALLOW_CREATIVE_BYPASS = builder
-                .comment("If true, creative-mode players may bypass claim protection. Permission-based bypass is deferred.")
+                .comment("If true, creative-mode players may bypass claim protection.")
                 .define("allow_creative_bypass", false);
 
         ALLOW_CLAIMING_IN_OVERWORLD = builder
@@ -125,6 +131,26 @@ public final class ChunkLockConfig {
                 .comment("If true, non-owners cannot place or pick up bucket fluids inside claimed chunks.")
                 .define("enable_bucket_protection", true);
 
+        ENABLE_ANIMAL_PROTECTION = builder
+                .comment("If true, non-owners cannot hurt or use animals, villagers and other peaceful mobs inside claimed chunks. Villager trading stays open.")
+                .define("enable_animal_protection", true);
+
+        ENABLE_DECORATION_PROTECTION = builder
+                .comment("If true, non-owners cannot break, use or place armor stands, item frames and paintings, or open chest minecarts and chest boats, inside claimed chunks.")
+                .define("enable_decoration_protection", true);
+
+        ENABLE_CROP_TRAMPLE_PROTECTION = builder
+                .comment("If true, non-owners cannot trample farmland inside claimed chunks.")
+                .define("enable_crop_trample_protection", true);
+
+        ENABLE_BLOCK_USE_PROTECTION = builder
+                .comment("If true, non-owners cannot use blocks such as berry bushes, cakes, signs and repeaters inside claimed chunks. The list is the block tag chunklock:protected_interactions.")
+                .define("enable_block_use_protection", true);
+
+        PROTECT_DOORS_AND_SWITCHES = builder
+                .comment("If true, non-owners cannot use doors, trapdoors, fence gates, buttons and levers inside claimed chunks. Blacklisted players never can.")
+                .define("protect_doors_and_switches", false);
+
         PROTECT_AGAINST_TNT = builder
                 .comment("If true, TNT explosions cannot break blocks inside claimed chunks.")
                 .define("protect_against_tnt", true);
@@ -154,7 +180,7 @@ public final class ChunkLockConfig {
                 .defineInRange("denial_message_cooldown_ticks", 40, 0, 20 * 60);
 
         ENABLE_JOURNEYMAP_OVERLAY = builder
-                .comment("If true, ChunkLock displays claim overlays in JourneyMap when JourneyMap is installed.")
+                .comment("If true, ChunkLock displays claim overlays in JourneyMap when JourneyMap is installed. Read on each player's own game, not from the server.")
                 .define("enable_journeymap_overlay", true);
 
         CLAIM_MAP_RADIUS = builder
@@ -162,11 +188,11 @@ public final class ChunkLockConfig {
                 .defineInRange("claim_map_radius", 8, 1, 32);
 
         SHOW_OTHER_PLAYER_CLAIMS = builder
-                .comment("If true, JourneyMap overlays include claims owned by other players.")
+                .comment("If true, JourneyMap overlays include claims owned by other players. Read on each player's own game, not from the server.")
                 .define("show_other_player_claims", true);
 
         SHOW_CLAIM_OWNER_NAMES = builder
-                .comment("If true, JourneyMap claim overlays include owner names in labels and tooltips.")
+                .comment("If true, JourneyMap claim overlays include owner names in labels and tooltips. Read on each player's own game, not from the server.")
                 .define("show_claim_owner_names", true);
 
         builder.pop();
@@ -187,7 +213,13 @@ public final class ChunkLockConfig {
     }
 
     public static boolean isConfiguredClaimItem(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(resolveClaimItemQuiet());
+        if (stack.isEmpty()) {
+            return false;
+        }
+
+        // A server that picked its own claim item keeps it as the only one
+        Item claimItem = resolveClaimItemQuiet();
+        return stack.is(claimItem) || claimItem == Items.MAP && stack.is(ChunkLockItems.CLAIM_STAKE.get());
     }
 
     public static boolean isClaimingAllowedIn(ServerLevel level) {

@@ -18,6 +18,7 @@ Keep playing.
 - Wilderness support
 - Claim HUD
 - Connected claim outlines
+- Protection for animals, villagers, armor stands, item frames and crops
 - Optional explosion protection
 - JourneyMap support
 - Admin inspect tools

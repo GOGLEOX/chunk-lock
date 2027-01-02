@@ -132,6 +132,17 @@ public final class ClaimManager {
         return stored;
     }
 
+    /** Trusts or untrusts a player in every claim the owner has now. Returns the number of claims. */
+    public int updateTrustInAllClaims(UUID ownerId, UUID playerId, String playerName, boolean trusted) {
+        Collection<ClaimData> claims = getClaimsForPlayer(ownerId);
+
+        for (ClaimData claim : claims) {
+            savedData().replaceClaim(trusted ? claim.withTrustedPlayer(playerId, playerName) : claim.withoutTrustedPlayer(playerId));
+        }
+
+        return claims.size();
+    }
+
     public boolean transferClaim(ServerLevel level, ChunkPos pos, ServerPlayer newOwner) {
         ClaimData claim = getClaim(level, pos);
 
