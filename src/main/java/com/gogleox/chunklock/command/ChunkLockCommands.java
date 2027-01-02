@@ -11,6 +11,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
@@ -172,20 +173,20 @@ public final class ChunkLockCommands {
 
     private static int updateTrustInAllClaims(CommandSourceStack source, String targetName, boolean trusted) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ServerPlayer target = findOnlinePlayer(source, targetName);
+        GameProfile target = findAccessTarget(source, targetName, CLAIM_MANAGER.getClaimsForPlayer(player.getUUID()));
 
         if (target == null) {
             source.sendFailure(message("command.chunklock.player_not_found", targetName));
             return 0;
         }
 
-        if (target.getUUID().equals(player.getUUID())) {
+        if (target.getId().equals(player.getUUID())) {
             source.sendFailure(message("command.chunklock.access.owner"));
             return 0;
         }
 
-        String name = target.getGameProfile().getName();
-        int updated = CLAIM_MANAGER.updateTrustInAllClaims(player.getUUID(), target.getUUID(), name, trusted);
+        String name = target.getName();
+        int updated = CLAIM_MANAGER.updateTrustInAllClaims(player.getUUID(), target.getId(), name, trusted);
 
         if (updated == 0) {
             source.sendFailure(message("command.chunklock.trust.no_claims"));
@@ -210,13 +211,6 @@ public final class ChunkLockCommands {
 
     private static int updateCurrentClaimAccess(CommandSourceStack source, String targetName, boolean whitelist, boolean add) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ServerPlayer target = findOnlinePlayer(source, targetName);
-
-        if (target == null) {
-            source.sendFailure(message("command.chunklock.player_not_found", targetName));
-            return 0;
-        }
-
         ServerLevel level = player.serverLevel();
         ChunkPos pos = player.chunkPosition();
         ClaimData claim = CLAIM_MANAGER.getClaim(level, pos);
@@ -231,14 +225,21 @@ public final class ChunkLockCommands {
             return 0;
         }
 
-        if (claim.ownerId().equals(target.getUUID())) {
+        GameProfile target = findAccessTarget(source, targetName, List.of(claim));
+
+        if (target == null) {
+            source.sendFailure(message("command.chunklock.player_not_found", targetName));
+            return 0;
+        }
+
+        if (claim.ownerId().equals(target.getId())) {
             source.sendFailure(message("command.chunklock.access.owner"));
             return 0;
         }
 
         boolean updated = CLAIM_MANAGER.updateClaimAccess(level, pos, currentClaim -> {
-            UUID targetId = target.getUUID();
-            String name = target.getGameProfile().getName();
+            UUID targetId = target.getId();
+            String name = target.getName();
 
             if (whitelist && add) {
                 return currentClaim.withTrustedPlayer(targetId, name);
@@ -263,7 +264,7 @@ public final class ChunkLockCommands {
         String key = whitelist
                 ? (add ? "command.chunklock.trust.added" : "command.chunklock.trust.removed")
                 : (add ? "command.chunklock.blacklist.added" : "command.chunklock.blacklist.removed");
-        source.sendSuccess(() -> message(key, target.getGameProfile().getName()), false);
+        source.sendSuccess(() -> message(key, target.getName()), false);
         return 1;
     }
 
@@ -285,7 +286,7 @@ public final class ChunkLockCommands {
         source.sendSuccess(() -> message(whitelist ? "command.chunklock.trust.title" : "command.chunklock.blacklist.title", players.size()), false);
 
         if (players.isEmpty()) {
-            source.sendSuccess(() -> message("command.chunklock.list.empty"), false);
+            source.sendSuccess(() -> message("command.chunklock.access.empty"), false);
             return 0;
         }
 
@@ -456,6 +457,27 @@ public final class ChunkLockCommands {
                         () -> message("command.chunklock.list.entry", claim.dimension(), claim.chunkX(), claim.chunkZ(), claim.ownerLastKnownName()),
                         false
                 ));
+    }
+
+    /** Finds an online player, or an offline one already on a list of these claims. */
+    private static GameProfile findAccessTarget(CommandSourceStack source, String name, Collection<ClaimData> claims) {
+        ServerPlayer online = findOnlinePlayer(source, name);
+
+        if (online != null) {
+            return online.getGameProfile();
+        }
+
+        for (ClaimData claim : claims) {
+            for (Map<UUID, String> players : List.of(claim.trustedPlayers(), claim.blockedPlayers())) {
+                for (Map.Entry<UUID, String> entry : players.entrySet()) {
+                    if (entry.getValue().equalsIgnoreCase(name)) {
+                        return new GameProfile(entry.getKey(), entry.getValue());
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     private static ServerPlayer findOnlinePlayer(CommandSourceStack source, String name) {

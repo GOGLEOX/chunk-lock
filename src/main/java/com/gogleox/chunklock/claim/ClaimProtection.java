@@ -29,6 +29,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.NameTagItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -125,6 +128,14 @@ public final class ClaimProtection {
         return ChunkLockConfig.ENABLE_BLOCK_USE_PROTECTION.get()
                 && state.is(PROTECTED_INTERACTIONS)
                 && ClaimEvents.isProtectedFrom(player, level, chunkPos);
+    }
+
+    /** A chest outside a claim can form a double chest with one inside it and expose its contents. */
+    static boolean joinsProtectedChest(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state) {
+        return ChunkLockConfig.ENABLE_CONTAINER_PROTECTION.get()
+                && state.getBlock() instanceof ChestBlock
+                && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                && ClaimEvents.isProtectedFrom(player, level, new ChunkPos(pos.relative(ChestBlock.getConnectedDirection(state))));
     }
 
     /** Item frames, paintings, armor stands and end crystals are entities, so block placing protection misses them. */

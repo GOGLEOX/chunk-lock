@@ -36,6 +36,7 @@
   "command.chunklock.trust.added_all": "Trusted %s in all %s of your claims. Chunks you claim later are not included.",
   "command.chunklock.trust.removed_all": "Removed %s from the trusted list of all %s of your claims.",
   "command.chunklock.trust.no_claims": "You have no claims yet.",
+  "command.chunklock.access.empty": "Nobody.",
   "command.chunklock.trust.title": "Trusted players (%s)",
   "command.chunklock.blacklist.added": "Added %s to this claim's blacklist.",
   "command.chunklock.blacklist.removed": "Removed %s from this claim's blacklist.",

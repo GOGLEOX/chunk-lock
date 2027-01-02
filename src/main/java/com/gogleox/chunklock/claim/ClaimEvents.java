@@ -130,7 +130,8 @@ public final class ClaimEvents {
 
         if (ChunkLockConfig.ENABLE_CONTAINER_PROTECTION.get() && isProtectedInteractionTarget(serverLevel, event.getPos())) {
             ChunkPos chunkPos = new ChunkPos(event.getPos());
-            if (isProtectedFrom(serverPlayer, serverLevel, chunkPos)) {
+            if (isProtectedFrom(serverPlayer, serverLevel, chunkPos)
+                    || ClaimProtection.joinsProtectedChest(serverPlayer, serverLevel, event.getPos(), serverLevel.getBlockState(event.getPos()))) {
                 denyRightClick(event, serverPlayer);
                 return;
             }
@@ -202,7 +203,8 @@ public final class ClaimEvents {
             return;
         }
 
-        if (isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(event.getPos()))) {
+        if (isProtectedFrom(serverPlayer, serverLevel, new ChunkPos(event.getPos()))
+                || ClaimProtection.joinsProtectedChest(serverPlayer, serverLevel, event.getPos(), event.getPlacedBlock())) {
             event.setCanceled(true);
             sendDenialMessage(serverPlayer);
         }
